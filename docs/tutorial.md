@@ -207,4 +207,28 @@ A brief explanation of available endpoints:
 | `/v1/graph/visualize` | GET | Gets a visualization of the graph overlaid on the map as a PNG image. |
 | `/v1/graph/route` | POST | Finds the shortest route between a start and goal point on the specified map. |
 
-**Note**: Unlike the Python API, the graph building parameters cannot be adjusted when using the REST API.
+### Configure Service-Wide Graph Defaults
+
+The REST API request does not expose graph-building parameters per map. You can instead pass defaults for every generated graph directly to the Python entrypoint:
+
+```bash
+python scripts/rest_api.py \
+  --skeleton-sample-distance 1.0 \
+  --no-use-boundary-sampling
+```
+
+For reusable settings, place any subset of the graph-building parameters in a YAML file:
+
+```yaml
+# graph-config.yaml
+skeleton_sample_distance: 1.0
+boundary_inflation_factor: 2.0
+use_boundary_sampling: false
+prune_graph: true
+```
+
+```bash
+python scripts/rest_api.py --graph-config graph-config.yaml
+```
+
+Command-line arguments override values from the YAML file, and omitted values use the library defaults. The resolved startup configuration is the fallback for graph-generation calls that do not provide an explicit config; the current REST endpoint does not accept per-request graph config.

@@ -32,11 +32,17 @@ from swagger.waypoint_graph_generator import (
 class GraphManager:
     """Manages multiple WaypointGraphGenerator instances indexed by map ID."""
 
-    def __init__(self, visualization_dir: str = "."):
+    def __init__(
+        self,
+        visualization_dir: str = ".",
+        default_config: WaypointGraphGeneratorConfig | None = None,
+    ):
+        """Initialize graph storage and the defaults used for new graphs."""
         self._generators: dict[str, WaypointGraphGenerator] = {}
         self._lock = threading.Lock()  # Thread safety for concurrent access
         self._logger = Logger("graph_manager")
         self._visualization_dir = visualization_dir
+        self._default_config = default_config if default_config is not None else WaypointGraphGeneratorConfig()
         self._logger.info(f"Attempting to create visualization directory: {visualization_dir}")
         os.makedirs(visualization_dir, exist_ok=True)
         # Remove any existing PNG files in visualization directory
@@ -44,6 +50,11 @@ class GraphManager:
         for file in os.listdir(visualization_dir):
             if file.lower().startswith("waypoint_graph_") and file.lower().endswith(".png"):
                 os.remove(os.path.join(visualization_dir, file))
+
+    def set_default_config(self, config: WaypointGraphGeneratorConfig) -> None:
+        """Set the configuration used by future graph-generation calls."""
+        with self._lock:
+            self._default_config = config
 
     def create_graph(
         self,
@@ -55,7 +66,7 @@ class GraphManager:
         x_offset: float = 0.0,
         y_offset: float = 0.0,
         rotation: float = 0.0,
-        config: WaypointGraphGeneratorConfig = WaypointGraphGeneratorConfig(),
+        config: WaypointGraphGeneratorConfig | None = None,
     ) -> nx.Graph:
         """
         Create a new graph for the given map ID or update existing one.
@@ -69,6 +80,7 @@ class GraphManager:
             x_offset: Translation in x direction (meters)
             y_offset: Translation in y direction (meters)
             rotation: Rotation about Z axis (radians)
+            config: Per-graph configuration. Uses the manager default when omitted.
 
         Returns:
             NetworkX Graph object containing the waypoint graph
@@ -78,7 +90,8 @@ class GraphManager:
             self._remove_visualization(map_id)
 
             # Create new generator and graph
-            generator = WaypointGraphGenerator(config=config)
+            effective_config = config if config is not None else self._default_config
+            generator = WaypointGraphGenerator(config=effective_config)
             # Update or create new entry
             self._generators[map_id] = generator
             try:

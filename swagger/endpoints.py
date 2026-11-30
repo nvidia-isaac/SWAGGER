@@ -28,6 +28,7 @@ import swagger.models as models
 from swagger.graph_manager import GraphManager
 from swagger.image_utils import ImageDecodeError, decode_grayscale
 from swagger.utils import networkx_to_csr_graph
+from swagger.waypoint_graph_generator import WaypointGraphGeneratorConfig
 
 VERSION = 1
 
@@ -267,5 +268,8 @@ async def post_route(start: models.Point, goal: models.Point, map_id: str):
         raise fastapi.HTTPException(status_code=http.HTTPStatus.NOT_FOUND, detail=str(e))
 
 
-def get_versioned_app():
+def get_versioned_app(graph_config: WaypointGraphGeneratorConfig | None = None):
+    """Create the versioned API wrapper and update graph defaults when provided."""
+    if graph_config is not None:
+        graph_manager.set_default_config(graph_config)
     return fastapi_versioning.VersionedFastAPI(app, version_format="{major}", prefix_format="/v{major}")

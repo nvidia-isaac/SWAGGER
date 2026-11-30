@@ -131,6 +131,40 @@ docker compose build swagger
 docker compose up rest-api
 ```
 
+#### Configure Service-Wide Graph Defaults
+
+The Python entrypoint accepts graph-building defaults as command-line arguments:
+
+```bash
+python scripts/rest_api.py \
+  --skeleton-sample-distance 1.0 \
+  --no-use-boundary-sampling
+```
+
+For a reusable configuration, create a YAML file containing any subset of the graph-building parameters:
+
+```yaml
+skeleton_sample_distance: 1.0
+boundary_inflation_factor: 2.0
+boundary_sample_distance: 1.5
+free_space_sampling_threshold: 2.0
+merge_node_distance: 0.3
+min_subgraph_length: 1.0
+use_skeleton_graph: true
+use_boundary_sampling: false
+use_free_space_sampling: true
+use_delaunay_shortcuts: true
+prune_graph: true
+```
+
+Pass the configuration file directly to the Python entrypoint:
+
+```bash
+python scripts/rest_api.py --graph-config graph-config.yaml
+```
+
+Command-line arguments override YAML values; omitted values retain the library defaults. The resolved startup configuration is the fallback for graph-generation calls that do not provide an explicit config; the current REST endpoint does not accept per-request graph config.
+
 We provide a sample script, `scripts/test_api_client.py`, to demonstrate the usage the REST API service. With the REST API service running in a separate terminal, run the following command in your virtual environment:
 ```bash
 python scripts/test_api_client.py --map_path maps/carter_warehouse_navigation.png
@@ -161,9 +195,7 @@ The `poetry.lock` file is generated with Poetry 1.8.5 — newer Poetry versions 
 ```bash
 pip install "poetry==1.8.5"
 poetry lock --no-update
-poetry export --only main --format requirements.txt --output requirements.txt
 ```
-The Docker build installs this hash-locked export, so commit it whenever `poetry.lock` changes.
 
 ### Contributing
 We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on how to contribute to this project.

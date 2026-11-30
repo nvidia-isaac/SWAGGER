@@ -22,6 +22,7 @@ import numpy as np
 
 from swagger.graph_manager import GraphManager
 from swagger.models import Point
+from swagger.waypoint_graph_generator import WaypointGraphGeneratorConfig
 
 
 class TestGraphManager(unittest.TestCase):
@@ -62,6 +63,50 @@ class TestGraphManager(unittest.TestCase):
 
         # Verify graph is stored in manager
         self.assertIn(map_id, self.manager._generators)
+
+    def test_manager_default_config_is_used_when_create_config_is_omitted(self):
+        """Test manager defaults are used when a call omits its config."""
+        config = WaypointGraphGeneratorConfig(skeleton_sample_distance=0.5)
+        manager = GraphManager(visualization_dir=self.test_dir, default_config=config)
+
+        manager.create_graph(
+            map_id="default_config",
+            image=self.test_map,
+            resolution=self.test_resolution,
+            safety_distance=self.test_safety_distance,
+        )
+
+        self.assertIs(manager._generators["default_config"]._config, config)
+
+    def test_create_graph_config_overrides_manager_default(self):
+        """Test an explicit graph config overrides the manager default."""
+        default_config = WaypointGraphGeneratorConfig(skeleton_sample_distance=0.5)
+        override_config = WaypointGraphGeneratorConfig(skeleton_sample_distance=0.75)
+        manager = GraphManager(visualization_dir=self.test_dir, default_config=default_config)
+
+        manager.create_graph(
+            map_id="override_config",
+            image=self.test_map,
+            resolution=self.test_resolution,
+            safety_distance=self.test_safety_distance,
+            config=override_config,
+        )
+
+        self.assertIs(manager._generators["override_config"]._config, override_config)
+
+    def test_set_default_config_updates_future_graphs(self):
+        """Test updating defaults affects future graphs without resetting state."""
+        config = WaypointGraphGeneratorConfig(skeleton_sample_distance=0.5)
+
+        self.manager.set_default_config(config)
+        self.manager.create_graph(
+            map_id="updated_default_config",
+            image=self.test_map,
+            resolution=self.test_resolution,
+            safety_distance=self.test_safety_distance,
+        )
+
+        self.assertIs(self.manager._generators["updated_default_config"]._config, config)
 
     def test_get_graph(self):
         """Test retrieving an existing graph."""

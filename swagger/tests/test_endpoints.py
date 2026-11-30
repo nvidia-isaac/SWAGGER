@@ -23,6 +23,7 @@ from fastapi.testclient import TestClient
 import swagger.endpoints as endpoints
 from swagger.graph_manager import GraphManager
 from swagger.image_utils import write_image
+from swagger.waypoint_graph_generator import WaypointGraphGeneratorConfig
 
 
 class TestEndpoints(unittest.TestCase):
@@ -66,6 +67,18 @@ class TestEndpoints(unittest.TestCase):
         data = response.json()
         self.assertIn("status", data)
         self.assertIn("errors", data)
+
+    def test_get_versioned_app_reuses_graph_manager(self):
+        """Test versioned app setup updates defaults without resetting graph state."""
+        manager = endpoints.graph_manager
+        manager._generators["existing"] = object()
+        config = WaypointGraphGeneratorConfig(skeleton_sample_distance=0.5)
+
+        endpoints.get_versioned_app(graph_config=config)
+
+        self.assertIs(endpoints.graph_manager, manager)
+        self.assertIn("existing", endpoints.graph_manager._generators)
+        self.assertIs(endpoints.graph_manager._default_config, config)
 
     def test_post_graph(self):
         """Test graph generation endpoint."""
